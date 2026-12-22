@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-shipstation",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "n8n community nodes for ShipStation API v2 integration",
   "keywords": [
     "n8n-community-node-package",
@@ -10,10 +10,10 @@
     "fulfillment"
   ],
   "license": "MIT",
-  "homepage": "",
+  "homepage": "https://github.com/nukleas/n8n-nodes-shipstation",
   "author": {
-    "name": "ShipStation Integration",
-    "email": "dev@shipstation-integration.com"
+    "name": "Nader Heidari",
+    "email": "nader.c.heidari@gmail.com"
   },
   "repository": {
     "type": "git",
@@ -27,9 +27,10 @@
     "build": "rm -rf dist && tsc && gulp build:icons",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",
+    "test": "pnpm run build && node --test test/*.test.js",
     "lint": "eslint nodes credentials package.json",
     "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "pnpm run build && pnpm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
+    "prepublishOnly": "pnpm run test && pnpm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
   },
   "files": [
     "dist"

@@ -11,17 +11,30 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ## Operations
 
-This node supports the following operations:
+| Resource | Operations |
+|---|---|
+| Batch | Create, Get, List, Process |
+| Carrier | Get, List |
+| Inventory | List, Update |
+| Label | Create, Get, List, Void |
+| Product | Create, Deactivate, Get, List, Update |
+| Rate | Calculate |
+| Shipment | Cancel, Create, Get, List, Update |
+| Tag | Create, Delete, List, Rename |
+| Warehouse | Create, Delete, Get, List, Update |
 
-* Batches
-* Carriers
-* Inventory
-* Labels
-* Products
-* Rates
-* Shipments
-* Tags
-* Warehouses
+Create, Update, Calculate and Process take the request body as JSON. The [ShipStation API reference](https://docs.shipstation.com/apis/openapi) lists the fields for each one. For example, **Inventory > Update** takes:
+
+```json
+{
+  "transaction_type": "increment",
+  "inventory_location_id": "se-28529731",
+  "sku": "K1",
+  "quantity": 5
+}
+```
+
+Upgrading from 1.x? Some operations were renamed or removed. See the [changelog](CHANGELOG.md).
 
 ## Credentials
 
@@ -34,4 +47,4 @@ To use this node, you need to provide your ShipStation API key. You can generate
 
 ## License
 
-[MIT](https://github.com/n8n-io/n8n-nodes-starter/blob/master/LICENSE.md)
+[MIT](LICENSE.md)

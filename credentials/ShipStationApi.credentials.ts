@@ -39,15 +39,5 @@ export class ShipStationApi implements ICredentialType {
 			url: '/v2/carriers',
 			method: 'GET',
 		},
-		rules: [
-			{
-				type: 'responseSuccessBody',
-				properties: {
-					key: 'carriers',
-					value: [],
-					message: 'Invalid API key or insufficient permissions',
-				},
-			},
-		],
 	};
 }

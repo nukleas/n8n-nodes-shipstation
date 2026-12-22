@@ -5,12 +5,12 @@
 	"resources": {
 		"primaryDocumentation": [
 			{
-				"url": "https://www.shipstation.com/docs/api/"
+				"url": "https://docs.shipstation.com/"
 			}
 		],
 		"credentialDocumentation": [
 			{
-				"url": "https://www.shipstation.com/docs/api/#/introduction/authentication"
+				"url": "https://docs.shipstation.com/authentication"
 			}
 		]
 	}
