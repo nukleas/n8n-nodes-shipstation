@@ -1,72 +1,35 @@
 import {
+	IDataObject,
 	IExecuteFunctions,
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
-	NodeOperationError,
+	JsonObject,
+	NodeApiError,
 	NodeConnectionTypes,
-	IDataObject,
+	NodeOperationError,
 } from 'n8n-workflow';
 
-import { ShipStationApiService } from '../../services/ShipStationApiService';
-import { ErrorService } from '../../services/ErrorService';
-import { PaginationService } from '../../services/PaginationService';
+import { OPERATIONS } from './operations';
+import { shipStationRequest, shipStationRequestAllPages } from './request';
 
-// Helper function to extract items from API response
-function extractItemsFromResponse(data: any): any[] {
-	if (!data) {
-		return [];
+const MAX_PAGE_SIZE = 500;
+
+function parseBody(context: IExecuteFunctions, itemIndex: number): IDataObject {
+	const value = context.getNodeParameter('jsonData', itemIndex, {}) as string | IDataObject;
+	if (typeof value !== 'string') return value;
+
+	try {
+		return JSON.parse(value) as IDataObject;
+	} catch (error) {
+		throw new NodeOperationError(
+			context.getNode(),
+			`JSON Data is not valid JSON: ${error.message}`,
+			{
+				itemIndex,
+			},
+		);
 	}
-	
-	if (Array.isArray(data)) {
-		return data;
-	}
-
-	// Check for known ShipStation response patterns
-	const items = 
-		data.shipments ||
-		data.labels ||
-		data.inventory ||
-		data.products ||
-		data.rates ||
-		data.batches ||
-		data.carriers ||
-		data.warehouses ||
-		data.tags;
-
-	if (items) {
-		return Array.isArray(items) ? items : [items];
-	}
-
-	// If no known patterns match, check for any array property
-	const arrayProperty = Object.values(data).find(value => Array.isArray(value));
-	if (arrayProperty) {
-		return arrayProperty as any[];
-	}
-
-	// If data is an object but not an array and no array properties found, wrap it
-	if (typeof data === 'object' && !Array.isArray(data)) {
-		return [data];
-	}
-
-	return [];
-}
-
-// Helper function to get correct endpoint for resource
-function getResourceEndpoint(resource: string): string {
-	const resourceMap: Record<string, string> = {
-		shipment: 'shipments',
-		label: 'labels',
-		inventory: 'inventory',
-		product: 'products',
-		rate: 'rates',
-		batch: 'batches',
-		carrier: 'carriers',
-		warehouse: 'warehouses',
-		tag: 'tags',
-	};
-
-	return resourceMap[resource] || `${resource}s`;
 }
 
 export class ShipStation implements INodeType {
@@ -74,12 +37,14 @@ export class ShipStation implements INodeType {
 		displayName: 'ShipStation',
 		name: 'shipStation',
 		icon: {
-			light: 'file:shipstation.svg',
-			dark: 'file:shipstation.dark.svg',
+			light: 'file:../../icons/shipstation.svg',
+			dark: 'file:../../icons/shipstation.dark.svg',
 		},
 		group: ['transform'],
 		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Interact with ShipStation API v2',
+		usableAsTool: true,
 		defaults: {
 			name: 'ShipStation',
 		},
@@ -169,10 +134,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a shipment',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List shipments',
-						action: 'List shipments',
+						description: 'Get many shipments',
+						action: 'Get many shipments',
 					},
 					{
 						name: 'Update',
@@ -209,10 +174,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a label',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List labels',
-						action: 'List labels',
+						description: 'Get many labels',
+						action: 'Get many labels',
 					},
 					{
 						name: 'Void',
@@ -237,10 +202,10 @@ export class ShipStation implements INodeType {
 				},
 				options: [
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List inventory levels',
-						action: 'List inventory levels',
+						description: 'Get many inventory levels',
+						action: 'Get many inventory levels',
 					},
 					{
 						name: 'Update',
@@ -267,14 +232,14 @@ export class ShipStation implements INodeType {
 					{
 						name: 'Create',
 						value: 'create',
-						description: 'Create a product',
+						description: 'Create one or more products',
 						action: 'Create a product',
 					},
 					{
-						name: 'Delete',
-						value: 'delete',
-						description: 'Delete a product',
-						action: 'Delete a product',
+						name: 'Deactivate',
+						value: 'deactivate',
+						description: 'Deactivate a product',
+						action: 'Deactivate a product',
 					},
 					{
 						name: 'Get',
@@ -283,15 +248,15 @@ export class ShipStation implements INodeType {
 						action: 'Get a product',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List products',
-						action: 'List products',
+						description: 'Get many products',
+						action: 'Get many products',
 					},
 					{
 						name: 'Update',
 						value: 'update',
-						description: 'Update a product',
+						description: 'Update one or more products',
 						action: 'Update a product',
 					},
 				],
@@ -345,10 +310,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a batch',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List batches',
-						action: 'List batches',
+						description: 'Get many batches',
+						action: 'Get many batches',
 					},
 					{
 						name: 'Process',
@@ -379,10 +344,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a carrier',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List carriers',
-						action: 'List carriers',
+						description: 'Get many carriers',
+						action: 'Get many carriers',
 					},
 				],
 				default: 'list',
@@ -419,10 +384,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a warehouse',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List warehouses',
-						action: 'List warehouses',
+						description: 'Get many warehouses',
+						action: 'Get many warehouses',
 					},
 					{
 						name: 'Update',
@@ -459,43 +424,77 @@ export class ShipStation implements INodeType {
 						action: 'Delete a tag',
 					},
 					{
-						name: 'Get',
-						value: 'get',
-						description: 'Get a tag',
-						action: 'Get a tag',
-					},
-					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List tags',
-						action: 'List tags',
+						description: 'Get many tags',
+						action: 'Get many tags',
 					},
 					{
-						name: 'Update',
-						value: 'update',
-						description: 'Update a tag',
-						action: 'Update a tag',
+						name: 'Rename',
+						value: 'rename',
+						description: 'Rename a tag',
+						action: 'Rename a tag',
 					},
 				],
 				default: 'list',
 			},
 
-			// Common field: ID for get, update, delete operations
 			{
 				displayName: 'ID',
 				name: 'id',
 				type: 'string',
 				displayOptions: {
 					show: {
-						operation: ['get', 'update', 'delete', 'cancel', 'void', 'process'],
+						resource: ['batch', 'carrier', 'label', 'shipment', 'warehouse'],
+						operation: ['cancel', 'delete', 'get', 'process', 'update', 'void'],
 					},
 				},
 				default: '',
 				required: true,
 				description: 'The ID of the resource',
 			},
-
-			// Pagination options for list operations
+			{
+				displayName: 'Product ID',
+				name: 'id',
+				type: 'string',
+				displayOptions: {
+					show: {
+						resource: ['product'],
+						operation: ['deactivate', 'get'],
+					},
+				},
+				default: '',
+				required: true,
+				description: 'The numeric ID of the product',
+			},
+			{
+				displayName: 'Tag Name',
+				name: 'id',
+				type: 'string',
+				displayOptions: {
+					show: {
+						resource: ['tag'],
+						operation: ['delete', 'rename'],
+					},
+				},
+				default: '',
+				required: true,
+				description: 'The current name of the tag',
+			},
+			{
+				displayName: 'New Tag Name',
+				name: 'newTagName',
+				type: 'string',
+				displayOptions: {
+					show: {
+						resource: ['tag'],
+						operation: ['rename'],
+					},
+				},
+				default: '',
+				required: true,
+				description: 'The name to give the tag',
+			},
 			{
 				displayName: 'Options',
 				name: 'options',
@@ -503,6 +502,7 @@ export class ShipStation implements INodeType {
 				placeholder: 'Add Option',
 				displayOptions: {
 					show: {
+						resource: ['batch', 'carrier', 'inventory', 'label', 'product', 'shipment'],
 						operation: ['list'],
 					},
 				},
@@ -512,8 +512,13 @@ export class ShipStation implements INodeType {
 						displayName: 'Page',
 						name: 'page',
 						type: 'number',
+						displayOptions: {
+							hide: {
+								'/resource': ['inventory'],
+							},
+						},
 						default: 1,
-						description: 'Page number to retrieve',
+						description: 'Page number to retrieve. Ignored when Return All is on.',
 					},
 					{
 						displayName: 'Page Size',
@@ -531,19 +536,83 @@ export class ShipStation implements INodeType {
 					},
 				],
 			},
-
-			// JSON input for create/update operations
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				displayOptions: {
+					show: {
+						resource: ['batch'],
+						operation: ['process'],
+					},
+				},
+				default: {},
+				options: [
+					{
+						displayName: 'Display Scheme',
+						name: 'display_scheme',
+						type: 'options',
+						options: [
+							{ name: 'Label', value: 'label' },
+							{ name: 'Label and Paperless', value: 'label_and_paperless' },
+							{ name: 'Paperless', value: 'paperless' },
+						],
+						default: 'label',
+						description: 'How the labels are shown',
+					},
+					{
+						displayName: 'Generate Packing Slips',
+						name: 'generate_packing_slips',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to add a packing slip for each shipment in the batch',
+					},
+					{
+						displayName: 'Label Format',
+						name: 'label_format',
+						type: 'options',
+						options: [
+							{ name: 'PDF', value: 'pdf' },
+							{ name: 'PNG', value: 'png' },
+							{ name: 'ZPL', value: 'zpl' },
+						],
+						default: 'pdf',
+						description: 'File format of the labels. Every carrier supports PDF.',
+					},
+					{
+						displayName: 'Label Layout',
+						name: 'label_layout',
+						type: 'options',
+						options: [
+							{ name: '4x6', value: '4x6' },
+							{ name: 'Letter', value: 'letter' },
+						],
+						default: '4x6',
+						description: 'Size of the labels. Letter is only available for PDF.',
+					},
+					{
+						displayName: 'Ship Date',
+						name: 'ship_date',
+						type: 'dateTime',
+						default: '',
+						description: 'The date the batch is being processed for',
+					},
+				],
+			},
 			{
 				displayName: 'JSON Data',
 				name: 'jsonData',
 				type: 'json',
 				displayOptions: {
 					show: {
-						operation: ['create', 'update'],
+						operation: ['calculate', 'create', 'update'],
 					},
 				},
 				default: '{}',
-				description: 'JSON data for the resource',
+				required: true,
+				description:
+					'Full request body, as described in the <a href="https://docs.shipstation.com/apis/openapi">ShipStation API reference</a>. Shipments are sent as {"shipments": [...]} when creating, and products as {"products": [...]}.',
 			},
 		],
 	};
@@ -552,168 +621,70 @@ export class ShipStation implements INodeType {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
 
-		const apiService = new ShipStationApiService(this);
-
 		for (let i = 0; i < items.length; i++) {
 			try {
 				const resource = this.getNodeParameter('resource', i) as string;
-				const operation = this.getNodeParameter('operation', i) as string;
+				const operationName = this.getNodeParameter('operation', i) as string;
+				const operation = OPERATIONS[resource]?.[operationName];
 
-				let responseData;
-
-				// Handle list operations with pagination
-				if (operation === 'list') {
-					const options = this.getNodeParameter('options', i, {}) as any;
-					const returnAll = options.returnAll || false;
-					const endpoint = `/v2/${getResourceEndpoint(resource)}`;
-
-					if (returnAll) {
-						// Handle inventory resource differently (no pagination)
-						if (resource === 'inventory') {
-							const params = PaginationService.buildPaginationParams({ pageSize: 1000 }, resource);
-							const response = await apiService.get(endpoint, params);
-
-							if (response.error) {
-								throw ErrorService.handleApiError(response.error, this, i);
-							}
-
-							if (!response.data) {
-								throw new NodeOperationError(this.getNode(), 'No data received from ShipStation API', { itemIndex: i });
-							}
-
-							const items = extractItemsFromResponse(response.data);
-							responseData = { data: items, statusCode: response.statusCode };
-						} else {
-							// Standard pagination for other resources
-							let allData: any[] = [];
-							let page = 1;
-							let hasMore = true;
-
-							while (hasMore) {
-								const params = PaginationService.buildPaginationParams(
-									{ page, pageSize: 500 },
-									resource,
-								);
-								const response = await apiService.get(endpoint, params);
-
-								if (response.error) {
-									throw ErrorService.handleApiError(response.error, this, i);
-								}
-
-								if (!response.data) {
-									throw new NodeOperationError(this.getNode(), 'No data received from ShipStation API', { itemIndex: i });
-								}
-
-								const data = response.data as any;
-								const items = extractItemsFromResponse(data);
-								allData = allData.concat(items);
-
-								// Handle pagination safely
-								hasMore = data && typeof data.page === 'number' && typeof data.pages === 'number' && data.page < data.pages;
-								page++;
-							}
-
-							responseData = { data: allData, statusCode: 200 };
-						}
-					} else {
-						const params = PaginationService.buildPaginationParams(
-							{
-								page: options.page,
-								pageSize: options.pageSize,
-							},
-							resource,
-						);
-
-						const response = await apiService.get(endpoint, params);
-
-						if (response.error) {
-							throw ErrorService.handleApiError(response.error, this, i);
-						}
-
-						if (!response.data) {
-							throw new NodeOperationError(this.getNode(), 'No data received from ShipStation API', { itemIndex: i });
-						}
-
-						const items = extractItemsFromResponse(response.data);
-						responseData = { data: items, statusCode: response.statusCode };
-					}
+				if (!operation) {
+					throw new NodeOperationError(
+						this.getNode(),
+						`The operation "${operationName}" is not supported for the resource "${resource}"`,
+						{ itemIndex: i },
+					);
 				}
-				// Handle get operations
-				else if (operation === 'get') {
-					const id = this.getNodeParameter('id', i) as string;
-					const endpoint = `/v2/${getResourceEndpoint(resource)}/${id}`;
-					responseData = await apiService.get(endpoint);
-				}
-				// Handle create operations
-				else if (operation === 'create') {
-					const jsonData = this.getNodeParameter('jsonData', i) as string;
-					const endpoint = `/v2/${getResourceEndpoint(resource)}`;
-					responseData = await apiService.post(endpoint, JSON.parse(jsonData));
-				}
-				// Handle update operations
-				else if (operation === 'update') {
-					const id = this.getNodeParameter('id', i) as string;
-					const jsonData = this.getNodeParameter('jsonData', i) as string;
-					const endpoint = `/v2/${getResourceEndpoint(resource)}/${id}`;
-					responseData = await apiService.put(endpoint, JSON.parse(jsonData));
-				}
-				// Handle delete operations
-				else if (operation === 'delete') {
-					const id = this.getNodeParameter('id', i) as string;
-					const endpoint = `/v2/${getResourceEndpoint(resource)}/${id}`;
-					responseData = await apiService.delete(endpoint);
-				}
-				// Handle special operations
-				else if (operation === 'cancel' && resource === 'shipment') {
-					const id = this.getNodeParameter('id', i) as string;
-					responseData = await apiService.post(`/v2/shipments/${id}/cancel`, {});
-				} else if (operation === 'void' && resource === 'label') {
-					const id = this.getNodeParameter('id', i) as string;
-					responseData = await apiService.put(`/v2/labels/${id}/void`, {});
-				} else if (operation === 'process' && resource === 'batch') {
-					const id = this.getNodeParameter('id', i) as string;
-					responseData = await apiService.post(`/v2/batches/${id}/process`, {});
-				} else if (operation === 'calculate' && resource === 'rate') {
-					const jsonData = this.getNodeParameter('jsonData', i) as string;
-					responseData = await apiService.post('/v2/rates', JSON.parse(jsonData));
-				} else if (operation === 'update' && resource === 'inventory') {
-					const jsonData = this.getNodeParameter('jsonData', i) as string;
-					responseData = await apiService.post('/v2/inventory', JSON.parse(jsonData));
-				} else {
-					throw new NodeOperationError(this.getNode(), `Unknown operation: ${operation}`, {
+
+				const { method, listKey } = operation;
+				const input = {
+					id: String(this.getNodeParameter('id', i, '')).trim(),
+					newTagName: String(this.getNodeParameter('newTagName', i, '')).trim(),
+					body: parseBody(this, i),
+					additionalFields: this.getNodeParameter('additionalFields', i, {}) as IDataObject,
+				};
+				const path = operation.path(input);
+
+				// A blank ID would turn a request for one resource into one for the whole collection.
+				if (path.slice(1).split('/').includes('')) {
+					throw new NodeOperationError(this.getNode(), 'An ID or name is required', {
 						itemIndex: i,
 					});
 				}
 
-				if (responseData.error) {
-					throw ErrorService.handleApiError(responseData.error, this, i);
+				let results: IDataObject[];
+				if (listKey) {
+					const options = this.getNodeParameter('options', i, {}) as {
+						page?: number;
+						pageSize?: number;
+						returnAll?: boolean;
+					};
+
+					if (options.returnAll) {
+						results = await shipStationRequestAllPages(this, path, listKey, {
+							page_size: MAX_PAGE_SIZE,
+						});
+					} else {
+						const qs: IDataObject = {};
+						if (options.page) qs.page = options.page;
+						if (options.pageSize) qs.page_size = options.pageSize;
+						const response = await shipStationRequest(this, { method, path, qs });
+						results = (response[listKey] as IDataObject[] | undefined) ?? [];
+					}
+				} else {
+					const body = operation.body?.(input);
+					results = [await shipStationRequest(this, { method, path, ...(body && { body }) })];
 				}
 
-				// Handle list operations that return arrays differently
-				if (operation === 'list' && Array.isArray(responseData.data)) {
-					// For list operations, add each item separately with proper pairing
-					responseData.data.forEach((item: any) => {
-						returnData.push({
-							json: item as IDataObject,
-							pairedItem: { item: i },
-						});
-					});
-				} else {
-					// For single item operations
-					returnData.push({ 
-						json: responseData.data as IDataObject,
-						pairedItem: { item: i },
-					});
-				}
+				returnData.push(...results.map((json) => ({ json, pairedItem: { item: i } })));
 			} catch (error) {
 				if (this.continueOnFail()) {
-					returnData.push({ 
-						json: { error: error.message },
-						pairedItem: { item: i },
-					});
+					returnData.push({ json: { error: error.message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 
