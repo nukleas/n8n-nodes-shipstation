@@ -1,4 +1,5 @@
 import {
+	Icon,
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
@@ -8,6 +9,10 @@ import {
 export class ShipStationApi implements ICredentialType {
 	name = 'shipStationApi';
 	displayName = 'ShipStation API';
+	icon: Icon = {
+		light: 'file:../icons/shipstation.svg',
+		dark: 'file:../icons/shipstation.dark.svg',
+	};
 	documentationUrl = 'https://docs.shipstation.com/';
 	properties: INodeProperties[] = [
 		{

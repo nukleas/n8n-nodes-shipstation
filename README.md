@@ -13,17 +13,17 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 | Resource | Operations |
 |---|---|
-| Batch | Create, Get, List, Process |
-| Carrier | Get, List |
-| Inventory | List, Update |
-| Label | Create, Get, List, Void |
-| Product | Create, Deactivate, Get, List, Update |
+| Batch | Create, Get, Get Many, Process |
+| Carrier | Get, Get Many |
+| Inventory | Get Many, Update |
+| Label | Create, Get, Get Many, Void |
+| Product | Create, Deactivate, Get, Get Many, Update |
 | Rate | Calculate |
-| Shipment | Cancel, Create, Get, List, Update |
-| Tag | Create, Delete, List, Rename |
-| Warehouse | Create, Delete, Get, List, Update |
+| Shipment | Cancel, Create, Get, Get Many, Update |
+| Tag | Create, Delete, Get Many, Rename |
+| Warehouse | Create, Delete, Get, Get Many, Update |
 
-Create, Update, Calculate and Process take the request body as JSON. The [ShipStation API reference](https://docs.shipstation.com/apis/openapi) lists the fields for each one. For example, **Inventory > Update** takes:
+Create, Update and Calculate take the request body as JSON. The [ShipStation API reference](https://docs.shipstation.com/apis/openapi) lists the fields for each one. For example, **Inventory > Update** takes:
 
 ```json
 {
@@ -39,6 +39,21 @@ Upgrading from 1.x? Some operations were renamed or removed. See the [changelog]
 ## Credentials
 
 To use this node, you need to provide your ShipStation API key. You can generate an API key in your ShipStation account settings.
+
+## Compatibility
+
+Tested with n8n 2.50.18.
+
+## Development
+
+Requires Node.js 24 or later.
+
+```bash
+npm install
+npm test       # build, then run the tests
+npm run lint
+npm run dev    # start n8n with this node loaded
+```
 
 ## Resources
 

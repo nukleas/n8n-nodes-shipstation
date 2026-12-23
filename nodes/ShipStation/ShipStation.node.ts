@@ -37,12 +37,14 @@ export class ShipStation implements INodeType {
 		displayName: 'ShipStation',
 		name: 'shipStation',
 		icon: {
-			light: 'file:shipstation.svg',
-			dark: 'file:shipstation.dark.svg',
+			light: 'file:../../icons/shipstation.svg',
+			dark: 'file:../../icons/shipstation.dark.svg',
 		},
 		group: ['transform'],
 		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Interact with ShipStation API v2',
+		usableAsTool: true,
 		defaults: {
 			name: 'ShipStation',
 		},
@@ -132,10 +134,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a shipment',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List shipments',
-						action: 'List shipments',
+						description: 'Get many shipments',
+						action: 'Get many shipments',
 					},
 					{
 						name: 'Update',
@@ -172,10 +174,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a label',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List labels',
-						action: 'List labels',
+						description: 'Get many labels',
+						action: 'Get many labels',
 					},
 					{
 						name: 'Void',
@@ -200,10 +202,10 @@ export class ShipStation implements INodeType {
 				},
 				options: [
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List inventory levels',
-						action: 'List inventory levels',
+						description: 'Get many inventory levels',
+						action: 'Get many inventory levels',
 					},
 					{
 						name: 'Update',
@@ -246,10 +248,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a product',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List products',
-						action: 'List products',
+						description: 'Get many products',
+						action: 'Get many products',
 					},
 					{
 						name: 'Update',
@@ -308,10 +310,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a batch',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List batches',
-						action: 'List batches',
+						description: 'Get many batches',
+						action: 'Get many batches',
 					},
 					{
 						name: 'Process',
@@ -342,10 +344,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a carrier',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List carriers',
-						action: 'List carriers',
+						description: 'Get many carriers',
+						action: 'Get many carriers',
 					},
 				],
 				default: 'list',
@@ -382,10 +384,10 @@ export class ShipStation implements INodeType {
 						action: 'Get a warehouse',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List warehouses',
-						action: 'List warehouses',
+						description: 'Get many warehouses',
+						action: 'Get many warehouses',
 					},
 					{
 						name: 'Update',
@@ -422,10 +424,10 @@ export class ShipStation implements INodeType {
 						action: 'Delete a tag',
 					},
 					{
-						name: 'List',
+						name: 'Get Many',
 						value: 'list',
-						description: 'List tags',
-						action: 'List tags',
+						description: 'Get many tags',
+						action: 'Get many tags',
 					},
 					{
 						name: 'Rename',
@@ -535,15 +537,80 @@ export class ShipStation implements INodeType {
 				],
 			},
 			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				displayOptions: {
+					show: {
+						resource: ['batch'],
+						operation: ['process'],
+					},
+				},
+				default: {},
+				options: [
+					{
+						displayName: 'Display Scheme',
+						name: 'display_scheme',
+						type: 'options',
+						options: [
+							{ name: 'Label', value: 'label' },
+							{ name: 'Label and Paperless', value: 'label_and_paperless' },
+							{ name: 'Paperless', value: 'paperless' },
+						],
+						default: 'label',
+						description: 'How the labels are shown',
+					},
+					{
+						displayName: 'Generate Packing Slips',
+						name: 'generate_packing_slips',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to add a packing slip for each shipment in the batch',
+					},
+					{
+						displayName: 'Label Format',
+						name: 'label_format',
+						type: 'options',
+						options: [
+							{ name: 'PDF', value: 'pdf' },
+							{ name: 'PNG', value: 'png' },
+							{ name: 'ZPL', value: 'zpl' },
+						],
+						default: 'pdf',
+						description: 'File format of the labels. Every carrier supports PDF.',
+					},
+					{
+						displayName: 'Label Layout',
+						name: 'label_layout',
+						type: 'options',
+						options: [
+							{ name: '4x6', value: '4x6' },
+							{ name: 'Letter', value: 'letter' },
+						],
+						default: '4x6',
+						description: 'Size of the labels. Letter is only available for PDF.',
+					},
+					{
+						displayName: 'Ship Date',
+						name: 'ship_date',
+						type: 'dateTime',
+						default: '',
+						description: 'The date the batch is being processed for',
+					},
+				],
+			},
+			{
 				displayName: 'JSON Data',
 				name: 'jsonData',
 				type: 'json',
 				displayOptions: {
 					show: {
-						operation: ['calculate', 'create', 'process', 'update'],
+						operation: ['calculate', 'create', 'update'],
 					},
 				},
 				default: '{}',
+				required: true,
 				description:
 					'Full request body, as described in the <a href="https://docs.shipstation.com/apis/openapi">ShipStation API reference</a>. Shipments are sent as {"shipments": [...]} when creating, and products as {"products": [...]}.',
 			},
@@ -572,7 +639,8 @@ export class ShipStation implements INodeType {
 				const input = {
 					id: String(this.getNodeParameter('id', i, '')).trim(),
 					newTagName: String(this.getNodeParameter('newTagName', i, '')).trim(),
-					body: operation.body ? parseBody(this, i) : {},
+					body: parseBody(this, i),
+					additionalFields: this.getNodeParameter('additionalFields', i, {}) as IDataObject,
 				};
 				const path = operation.path(input);
 
@@ -613,7 +681,9 @@ export class ShipStation implements INodeType {
 					returnData.push({ json: { error: error.message }, pairedItem: { item: i } });
 					continue;
 				}
-				if (error instanceof NodeApiError || error instanceof NodeOperationError) throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				}
 				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}

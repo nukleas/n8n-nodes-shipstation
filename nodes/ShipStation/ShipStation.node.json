@@ -1,7 +1,8 @@
 {
 	"node": "n8n-nodes-shipstation.shipStation",
 	"nodeVersion": "1.0",
-	"categories": ["Sales & Marketing", "Miscellaneous"],
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Miscellaneous"],
 	"resources": {
 		"primaryDocumentation": [
 			{

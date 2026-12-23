@@ -19,24 +19,23 @@
     "type": "git",
     "url": "https://github.com/nukleas/n8n-nodes-shipstation.git"
   },
-  "engines": {
-    "node": ">=20.15"
-  },
-  "main": "index.js",
   "scripts": {
-    "build": "rm -rf dist && tsc && gulp build:icons",
-    "dev": "tsc --watch",
-    "format": "prettier nodes credentials --write",
-    "test": "pnpm run build && node --test test/*.test.js",
-    "lint": "eslint nodes credentials package.json",
-    "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "pnpm run test && pnpm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "format": "prettier nodes credentials test --write",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "n8n-node build && node --test test/*.test.js",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
     "dist"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
+    "strict": true,
     "credentials": [
       "dist/credentials/ShipStationApi.credentials.js"
     ],
@@ -45,15 +44,13 @@
     ]
   },
   "devDependencies": {
-    "@typescript-eslint/parser": "^8.44.0",
-    "eslint": "^8.57.1",
-    "eslint-plugin-n8n-nodes-base": "^1.16.3",
-    "gulp": "^5.0.0",
-    "prettier": "^3.5.3",
-    "typescript": "^5.9.2"
+    "@n8n/node-cli": "^1.7.3",
+    "eslint": "9.39.4",
+    "prettier": "3.10.3",
+    "release-it": "^21.3.0",
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
-    "n8n-workflow": "^1.109.0"
-  },
-  "packageManager": "pnpm@10.14.0+sha512.ad27a79641b49c3e481a16a805baa71817a04bbe06a38d17e60e2eaee83f6a146c6a688125f5792e48dd5ba30e7da52a5cda4c3992b9ccf333f9ce223af84748"
+    "n8n-workflow": "*"
+  }
 }

@@ -13,8 +13,10 @@ export async function shipStationRequest(
 		{ ...request, url: `${BASE_URL}${path}`, json: true },
 	);
 
-	// Several updates and deletes answer with an empty body.
-	return response ? (response as IDataObject) : { success: true };
+	if (response) return response as IDataObject;
+
+	// Deletes and several updates answer with an empty body.
+	return options.method === 'DELETE' ? { deleted: true } : { success: true };
 }
 
 /**

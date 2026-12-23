@@ -98,6 +98,7 @@ for (const [name, [method, path, body]] of Object.entries(EXPECTED)) {
 			operation,
 			id: '42',
 			newTagName: 'new name',
+			additionalFields: BODY,
 			jsonData: JSON.stringify(BODY),
 			options: {},
 		});
@@ -174,6 +175,11 @@ test('Return All stops if the next link repeats', async () => {
 		}),
 	);
 	assert.equal(calls.length, 2);
+});
+
+test('an empty response to a delete outputs deleted: true', async () => {
+	const { items } = await run({ resource: 'tag', operation: 'delete', id: 'x' }, () => '');
+	assert.deepEqual(items[0].json, { deleted: true });
 });
 
 test('an empty response body becomes a success item', async () => {

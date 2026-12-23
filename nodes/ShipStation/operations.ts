@@ -4,6 +4,7 @@ export interface OperationInput {
 	id: string;
 	newTagName: string;
 	body: IDataObject;
+	additionalFields: IDataObject;
 }
 
 interface Operation {
@@ -51,7 +52,7 @@ export const OPERATIONS: Record<string, Record<string, Operation>> = {
 		process: {
 			method: 'POST',
 			path: ({ id }) => `/v2/batches/${encode(id)}/process/labels`,
-			body: jsonBody,
+			body: ({ additionalFields }) => additionalFields,
 		},
 	},
 	carrier: {
