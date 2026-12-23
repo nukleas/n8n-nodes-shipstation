@@ -42,7 +42,7 @@ To use this node, you need to provide your ShipStation API key. You can generate
 
 ## Compatibility
 
-Tested with n8n 2.50.18.
+Tested with n8n 3.7.4 and 2.50.18.
 
 ## Development
 
@@ -52,7 +52,7 @@ Requires Node.js 24 or later.
 npm install
 npm test       # build, then run the tests
 npm run lint
-npm run dev    # start n8n with this node loaded
+npm run dev    # start n8n with this node loaded (needs Docker or Podman)
 ```
 
 ## Resources
